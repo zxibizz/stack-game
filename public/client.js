@@ -35,7 +35,7 @@ const newSeed = () => (query.has('seed') ? Number(query.get('seed')) : Math.floo
 
 // ---------- the game ----------
 // home (the demo plays behind the title); play; pause; over (the card is coming or shown)
-let mode = 'home', game = null, demo = null, demoBot = null, demoEnd = 0, playBot = null, time = 0, overAt = 0, hinting = false, record = false;
+let mode = 'home', game = null, demo = null, demoBot = null, demoEnd = 0, playBot = null, time = 0, overAt = 0, hinting = false;
 
 // ---------- screen ----------
 let c = null, back = null, fresh = true;
@@ -67,11 +67,11 @@ function events(g, sound) {
   view.onEvents(g, g.events, time, word);
   if (sound) for (const e of g.events) {
     switch (e.type) {
-      case 'place': sfx.place(e.score); break;
+      case 'place': sfx.place(e.score); if (e.score > progress.best) progress.best = e.score; break;   // (saved on the way out too)
       case 'cut': sfx.cut(e.size); break;
-      case 'perfect': sfx.perfect(e.streak); if (e.grew > 0) setTimeout(() => sfx.grow(), 120); break;
+      case 'perfect': sfx.perfect(e.streak); if (e.grew > 0) sfx.grow(0.12); break;
       case 'milestone': sfx.milestone(); break;
-      case 'record': record = true; sfx.record(); break;
+      case 'record': sfx.record(); break;
       case 'miss': sfx.miss(); break;
       case 'over': mode = 'over'; overAt = time; finish(); break;
     }
@@ -107,11 +107,11 @@ loop((dt, now) => {
     }
     events(d, false);
   }
+  if (hinting && (mode !== 'play' || game.score >= 3)) hinting = false;
   if (mode === 'pause' && !view.busy(time) && !perf && !fresh) return;   // nothing moves
   const g = mode === 'home' ? demo : game;
   if (!g) return;
   fresh = false;
-  if (hinting && (mode !== 'play' || game.score >= 3)) hinting = false;
   view.draw(c, g, { time, over: g.over, hint: hinting && mode === 'play', dim: mode === 'home' ? 0.3 : 0, best: mode === 'home' ? 0 : g.best, cur: mode !== 'home' || !g.over });
   if (perf) perf.draw(c.ctx, c.W, c.H, c.dpr, `v${VERSION} ${c.dpr.toFixed(2)}x`);   // (the density: Quality may have lowered it)
   const work = performance.now() - t0;
@@ -157,7 +157,6 @@ function start() {
   game = new Game(newSeed());
   game.best = progress.best;
   playBot = bot ? makeBot(0.05, newSeed()) : null;
-  record = false;
   hinting = progress.runs < 3 && progress.best < 5;
   progress.runs++; saveProgress();
   view.clear();
@@ -165,13 +164,13 @@ function start() {
   show(null);
 }
 function finish() {
-  if (game.score > progress.best) { progress.best = game.score; record = progress.best > 0; }
+  if (game.score > progress.best) progress.best = game.score;
   saveProgress();
 }
 function showOver() {
   $('overScore').textContent = String(game.score);
   $('overBest').textContent = String(progress.best);
-  $('newRec').hidden = !(record && game.score > 0);
+  $('newRec').hidden = !(game.score > game.best && game.score > 0);
   show('over');
 }
 function pause() {
@@ -183,8 +182,8 @@ function resume() { mode = 'play'; show(null); }
 on('btnPlay', start);
 on('btnPause', pause);
 on('btnResume', resume);
-on('btnHome', () => { if (game && !game.over) finish(); showHome(); });
-on('btnAgain', () => { if (game && !game.over) finish(); start(); });
+on('btnHome', () => { finish(); showHome(); });
+on('btnAgain', () => { finish(); start(); });
 on('btnRetry', start);
 on('btnOverHome', showHome);
 const langs = langSheet({ beforeReload: () => saveProgress() });

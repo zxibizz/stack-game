@@ -3,8 +3,8 @@
 import { toleranceAt } from './core.js';
 
 export function makeBot(err = 0.06, seed = 7, perfectShare = 0.45) {
-  let s = seed >>> 0 || 1;
-  const rand = () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  let s = Math.imul((seed >>> 0) || 1, 2654435761) >>> 0 || 1;   // (mixed: a small seed would start the sequence near 0)
+  const rand = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
   let plate = -1, aim = 0, prev = null;
   // true when the bot taps now (after g.advance)
   return function wants(g) {

@@ -5,7 +5,7 @@
   another each drop one (the shell's double-tap guard does not eat them); a touch on the pause button does not drop;
 - perfect drops and their streak show, the cut-off piece falls; a miss ends the run: the camera backs away, the card
   with the floors and the record comes up, the record is saved; again starts a new run;
-- the bot (?bot) builds past the first celebration with no errors;
+- the bot (?bot) builds a dozen floors with no errors;
 - the tower and the sliding plate fit phones upright and on their side, a tablet and a desktop.
 The shell itself (offline, update, iPhone window, languages) is checked by game-kit's e2e/shell.py.
 Screenshots: ~/tmp/e2e/stack/.
@@ -53,7 +53,7 @@ def main():
         cdp = ctx.new_cdp_session(page)
         touch = lambda kind, px=0, py=0: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': px, 'y': py}]})
         # a touch drops the plate on the touch itself
-        page.evaluate('__stack.game.cur.x = 0.25')
+        page.evaluate('__stack.game.cur.dir = 0; __stack.game.cur.x = 0.25')   # (stopped: it must not slide on before the touch)
         touch('touchStart', 195, 600)
         page.wait_for_timeout(60)
         c.ok(page.evaluate('__stack.game.score') == 1, 'a touch drops the plate before the finger lifts')
@@ -62,7 +62,7 @@ def main():
         c.ok(page.evaluate('__stack.game.pieces.length') == 1 and abs(page.evaluate('__stack.game.top.w') - 0.75) < 0.03, 'the overhang is cut off and falls')
         # quick taps, each drops one
         for i in range(4):
-            page.evaluate('{ const g = __stack.game; g.cur[g.cur.axis] = g.top[g.cur.axis]; }')
+            page.evaluate('{ const g = __stack.game; g.cur.dir = 0; g.cur[g.cur.axis] = g.top[g.cur.axis]; }')
             touch('touchStart', 200, 620)
             touch('touchEnd')
             page.wait_for_timeout(120)
@@ -88,7 +88,7 @@ def main():
         page.click('#btnRetry')
         c.ok(page.evaluate('__stack.mode') == 'play' and page.evaluate('__stack.game.score') == 0 and page.evaluate('__stack.game.best') == 5, 'again: a new run with the record to beat')
 
-        # the bot builds past the first celebration
+        # the bot builds a dozen floors
         page.goto(base + '/?lang=ru&bot&seed=3')
         page.wait_for_selector('#home:not([hidden])')
         page.click('#btnPlay')

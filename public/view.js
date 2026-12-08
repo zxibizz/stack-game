@@ -123,7 +123,7 @@ export function createView() {
   // violets and magentas as the tower grows (anything around orange or green came out a dull brown or olive at the
   // depth a background needs under bright plates)
   function paintBack(hue) {
-    const key = `${Math.round(hue * 2)}|${back.W}x${back.H}`;
+    const key = `${Math.round(hue / 2)}|${back.W}x${back.H}`;   // (every 2°: a full-screen paint, a few after each floor)
     if (key === bgKey) return;
     bgKey = key;
     const ctx = back.ctx, W = back.W, H = back.H;
@@ -160,7 +160,7 @@ export function createView() {
           if (e.grew > 0) flashAt = time;
           for (let i = 0; i < 14; i++) {
             const a = (i / 14) * TAU, r = 0.55 + Math.random() * 0.25;
-            sparks.push({ x: p.x + Math.cos(a) * p.w * r, z: p.z + Math.sin(a) * p.d * r, y: p.y + PLATE, vx: Math.cos(a) * 0.5, vz: Math.sin(a) * 0.5, vy: 0.8 + Math.random() * 0.8, t0: time, hue: p.hue });
+            sparks.push({ x: p.x + Math.cos(a) * p.w * r, z: p.z + Math.sin(a) * p.d * r, y: p.y + PLATE, vx: Math.cos(a) * 0.5, vz: Math.sin(a) * 0.5, vy: 0.8 + Math.random() * 0.8, t0: time, col: oklch(0.92, 0.12, p.hue) });
           }
           const txt = e.grew > 0 ? word('wider') : e.streak > 1 ? `${word('perfect')} ×${e.streak}` : word('perfect');
           // (a word still rising from the drop before goes up out of the way of this one)
@@ -188,7 +188,7 @@ export function createView() {
   function burst(time, n) {
     for (let i = 0; i < n; i++) {
       const left = i % 2 === 0, a = (left ? -1 : -2.14) + (Math.random() - 0.5) * 0.5, v = (0.9 + Math.random() * 0.6) * L.H;
-      confetti.push({ x: left ? L.W * 0.02 : L.W * 0.98, y: L.H * 0.95, vx: Math.cos(a) * v * 0.55, vy: Math.sin(a) * v, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, t0: time, hue: Math.random() * 360, s: (0.6 + Math.random() * 0.6) * L.S * 0.07 });
+      confetti.push({ x: left ? L.W * 0.02 : L.W * 0.98, y: L.H * 0.95, vx: Math.cos(a) * v * 0.55, vy: Math.sin(a) * v, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, t0: time, col: oklch(0.8, 0.17, Math.random() * 360), s: (0.6 + Math.random() * 0.6) * L.S * 0.07 });
     }
   }
 
@@ -316,8 +316,8 @@ export function createView() {
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i], t = (time - r.t0) / (r.big ? 0.7 : 0.55);
       if (t >= 1) { rings.splice(i, 1); continue; }
-      for (const [lag, wmul] of [[0, 1], [0.18, 0.6]]) {
-        const tt = t - lag; if (tt <= 0) continue;
+      for (let j = 0; j < 2; j++) {
+        const tt = t - j * 0.18, wmul = j ? 0.6 : 1; if (tt <= 0) continue;
         const e = 0.04 + tt * (r.big ? 0.55 : 0.4), hw = r.b.w / 2 + e, hd = r.b.d / 2 + e, b = r.b;
         ctx.beginPath();
         ctx.moveTo(sx(b.x - hw, b.z - hd), sy(b.x - hw, b.z - hd, b.y, anchor));
@@ -336,10 +336,11 @@ export function createView() {
       if (t > 0.7) { sparks.splice(i, 1); continue; }
       const x = s.x + s.vx * t, zz = s.z + s.vz * t, y = s.y + s.vy * t - 1.5 * t * t;
       const px = sx(x, zz), py = sy(x, zz, y, anchor), r = u * 3.2 * (1 - t / 0.7) * Math.max(0.6, z);
-      ctx.fillStyle = oklch(0.92, 0.12, s.hue, 1 - t / 0.7);
+      ctx.globalAlpha = 1 - t / 0.7; ctx.fillStyle = s.col;
       ctx.beginPath(); ctx.moveTo(px, py - r * 2); ctx.lineTo(px + r * 0.6, py); ctx.lineTo(px, py + r * 2); ctx.lineTo(px - r * 0.6, py); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(px - r * 2, py); ctx.lineTo(px, py + r * 0.6); ctx.lineTo(px + r * 2, py); ctx.lineTo(px, py - r * 0.6); ctx.closePath(); ctx.fill();
     }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     // confetti
     for (let i = confetti.length - 1; i >= 0; i--) {
@@ -348,7 +349,7 @@ export function createView() {
       p.vy += L.H * 1.1 * dt; p.vx *= 1 - dt * 0.8; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
       ctx.setTransform(1, 0, 0, 1, p.x, p.y); ctx.rotate(p.rot);
       ctx.globalAlpha = t > 1.6 ? Math.max(0, 1 - (t - 1.6) / 0.6) : 1;
-      ctx.fillStyle = oklch(0.8, 0.17, p.hue);
+      ctx.fillStyle = p.col;
       ctx.fillRect(-p.s, -p.s * 0.45, p.s * 2, p.s * 0.9 * Math.abs(Math.cos(p.rot * 1.7)) + u);
     }
     ctx.globalAlpha = 1;

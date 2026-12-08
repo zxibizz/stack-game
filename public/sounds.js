@@ -57,14 +57,14 @@ export const sfx = {
   },
   perfect(streak) {
     const step = LADDER[Math.min(LADDER.length - 1, streak - 1)];
-    const ok = play(streak % 2 ? 'chime1' : 'chime2', { rate: semi(1, step - 5), vol: 0.45, lp: 3000 });
+    const ok = play(streak % 2 ? 'chime1' : 'chime2', { rate: semi(1, step * 0.6 - 7), vol: 0.45, lp: 2600 });
     const f = semi(262, step);
     note(f, { type: 'sine', vol: ok ? 0.1 : 0.16, a: 0.003, dur: 0.35 });
     note(f * 1.5, { type: 'sine', vol: ok ? 0.03 : 0.05, a: 0.003, dur: 0.2 });
     haptic(10);
   },
-  grow() {
-    if (!play('grow', { vol: 0.5, rate: 0.9 })) for (const [i, n] of [0, 4, 7].entries()) note(semi(392, n), { type: 'triangle', vol: 0.08, dur: 0.14, delay: i * 0.06, lp: 1800 });
+  grow(delay = 0) {
+    if (!play('grow', { vol: 0.5, rate: 0.9, delay })) for (const [i, n] of [0, 4, 7].entries()) note(semi(392, n), { type: 'triangle', vol: 0.08, dur: 0.14, delay: delay + i * 0.06, lp: 1800 });
     haptic(16);
   },
   milestone() {

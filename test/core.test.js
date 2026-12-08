@@ -85,6 +85,19 @@ test('the pace: slow and forgiving at the start, faster and stricter higher up, 
 test('the same seed — the same run', () => {
   const play = () => { const g = new Game(42), bot = makeBot(0.1, 9); while (!g.over && g.score < 500) { g.advance(1 / 120); if (bot(g)) g.drop(); } return [g.score, g.top.w, g.top.d, g.hue0]; };
   assert.deepEqual(play(), play());
+  // and different seeds — different colours from the very first number
+  const hues = new Set([1, 2, 3, 11, 12, 50].map((k) => new Game(k).hue0));
+  assert.ok(hues.size >= 5 && [...hues].some((h) => h > 60), [...hues].join(' '));
+});
+
+test('a sliver that does not reach the plate below is a miss, not a perfect drop', () => {
+  const g = new Game(1);
+  g.tower[g.tower.length - 1].w = 0.02;
+  g.cur.w = 0.02;
+  assert.equal(dropAt(g, 0.03), 'miss');
+  const h = new Game(1);
+  h.tower[h.tower.length - 1].w = 0.02; h.cur.w = 0.02;
+  assert.equal(dropAt(h, 0.005), 'perfect');
 });
 
 test('runs: a careful bot builds high, a sloppy one (a child) still gets a dozen floors or more', () => {

@@ -1,6 +1,6 @@
 """Draws the game's icons with the game's own plates (view.js): pwpy tools/icons.py [game-kit checkout]
 
-A short rainbow tower on a pale pedestal, the top plate sliding in and a cut-off piece falling, on the game's
+A short rainbow tower on a pale pedestal and the top plate sliding in, on the game's
 violet background, full bleed (the icons are maskable: the picture keeps inside the middle 80 %, which every
 launcher shape keeps). Writes public/icons/*.png.
 """

@@ -27,8 +27,8 @@ export function toleranceAt(n) { return Math.max(0.035, 0.085 - n * 0.0018); }
 
 // a small seeded random: the same seed — the same run (tests, ?seed=N)
 export function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  let s = Math.imul((seed >>> 0) || 1, 2654435761) >>> 0 || 1;   // (mixed: a small seed would start the sequence near 0)
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
 
 export class Game {
@@ -77,7 +77,8 @@ export class Game {
     const c = this.cur, top = this.top, ax = c.axis, dim = ax === 'x' ? 'w' : 'd';
     const off = c[ax] - top[ax];
     const ev = this.events;
-    if (Math.abs(off) <= toleranceAt(c.n)) {
+    // (never wider than the plate itself: a sliver that does not touch the one below is not perfect)
+    if (Math.abs(off) <= Math.min(toleranceAt(c.n), c[dim] - MIN_KEEP)) {
       // perfect: exactly on top
       c[ax] = top[ax];
       this.streak++; this.perfects++;
