@@ -1,0 +1,26 @@
+{
+  "name": "Turm",
+  "short_name": "Turm",
+  "description": "Staple die Platten so hoch du kannst: ohne Werbung, funktioniert offline",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1d1740",
+  "theme_color": "#1d1740",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
